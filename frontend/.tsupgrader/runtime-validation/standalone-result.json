@@ -1,0 +1,148 @@
+{
+  "planHash": "4b916e2d604a2c09595fd4d78a46a682e6a7a78bc0fb6c0225bd5f27d9153564",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-11-16T17:41:44.0218981Z",
+  "retryCount": 1,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "frontend-lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 lint\r\n\u003E oxlint\r\n\r\nsrc/context/AuthContext.jsx:84:17: warning react(only-export-components): Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components.\r\n",
+        "durationMs": 879
+      },
+      {
+        "name": "frontend-build",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 build\r\n\u003E vite build\r\n\r\n\u001B[36mvite v8.3.8 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u2713 2194 modules transformed.\r\nrendering chunks...\r\ncomputing gzip size...\r\ndist/index.html                             0.59 kB \u2502 gzip:   0.34 kB\r\ndist/assets/campus-building-BSyAFEWa.jpg  366.57 kB\r\ndist/assets/index-DUe8nKUz.css             69.37 kB \u2502 gzip:  11.76 kB\r\ndist/assets/index-C9et-Ohf.js             579.02 kB \u2502 gzip: 160.29 kB\r\n\r\n\u001B[33m[plugin builtin:vite-reporter] \r\n(!) Some chunks are larger than 500 kB after minification. Consider:\r\n- Using dynamic import() to code-split the application\r\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\r\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001B[39m\r\n\u001B[32m\u2713 built in 858ms\u001B[39m\r\n",
+        "durationMs": 2095
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\r\n\u003E frontend@0.0.0 test\r\n\u003E node --test src/routes/dashboardConfig.test.js\r\n\r\n\u2714 each role has a canonical dashboard home matching its dashboard route (1.0498ms)\r\n\u2714 faculty sidebar links to supported profile, availability, and announcements pages (1.4868ms)\r\n\u2714 student and admin workspaces expose their connected modules (0.2073ms)\r\n\u2139 tests 3\r\n\u2139 suites 0\r\n\u2139 pass 3\r\n\u2139 fail 0\r\n\u2139 cancelled 0\r\n\u2139 skipped 0\r\n\u2139 todo 0\r\n\u2139 duration_ms 353.9485\r\n",
+        "durationMs": 1299,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "backend-tests-pass",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "[INFO] Scanning for projects...\r\n[INFO] Loaded 24477 auto-discovered prefixes for remote repository central (prefixes-central.txt)\r\n[INFO] \r\n[INFO] --------------\u003C com.campusconnect:campusconnect-backend \u003E---------------\r\n[INFO] Building campusconnect-backend 0.0.1-SNAPSHOT\r\n[INFO]   from pom.xml\r\n[INFO] --------------------------------[ jar ]---------------------------------\r\n[INFO] \r\n[INFO] --- resources:3.5.0:resources (default-resources) @ campusconnect-backend ---\r\n[INFO] Copying 3 resources from src\\main\\resources to target\\classes\r\n[INFO] Copying 0 resource from src\\main\\resources to target\\classes\r\n[INFO] \r\n[INFO] --- compiler:3.15.0:compile (default-compile) @ campusconnect-backend ---\r\n[INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots.txt)\r\n[INFO] Recompiling the module because of changed source code.\r\n[INFO] Compiling 325 source files with javac [debug parameters release 21] to target\\classes\r\n[INFO] /C:/DevTools/campusconnect_v2/backend/src/main/java/com/campusconnect/common/exception/GlobalExceptionHandler.java: C:\\DevTools\\campusconnect_v2\\backend\\src\\main\\java\\com\\campusconnect\\common\\exception\\GlobalExceptionHandler.java uses or overrides a deprecated API.\r\n[INFO] /C:/DevTools/campusconnect_v2/backend/src/main/java/com/campusconnect/common/exception/GlobalExceptionHandler.java: Recompile with -Xlint:deprecation for details.\r\n[INFO] \r\n[INFO] --- resources:3.5.0:testResources (default-testResources) @ campusconnect-backend ---\r\n[INFO] Copying 2 resources from src\\test\\resources to target\\test-classes\r\n[INFO] \r\n[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ campusconnect-backend ---\r\n[INFO] Recompiling the module because of changed dependency.\r\n[INFO] Compiling 49 source files with javac [debug parameters release 21] to target\\test-classes\r\n[INFO] /C:/DevTools/campusconnect_v2/backend/src/test/java/com/campusconnect/common/exception/GlobalExceptionHandlerTest.java: C:\\DevTools\\campusconnect_v2\\backend\\src\\test\\java\\com\\campusconnect\\common\\exception\\GlobalExceptionHandlerTest.java uses or overrides a deprecated API.\r\n[INFO] /C:/DevTools/campusconnect_v2/backend/src/test/java/com/campusconnect/common/exception/GlobalExceptionHandlerTest.java: Recompile with -Xlint:deprecation for details.\r\n[INFO] \r\n[INFO] --- surefire:3.5.6:test (default-test) @ campusconnect-backend ---\r\n[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider\r\n[INFO] \r\n[INFO] -------------------------------------------------------\r\n[INFO]  T E S T S\r\n[INFO] -------------------------------------------------------\r\n[INFO] Running com.campusconnect.academic.repository.FacultyDirectoryRepositoryQueryTest\r\n[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.279 s -- in com.campusconnect.academic.repository.FacultyDirectoryRepositoryQueryTest\r\n[INFO] Running com.campusconnect.academic.repository.FacultyProfileRepositoryQueryTest\r\n[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.104 s -- in com.campusconnect.academic.repository.FacultyProfileRepositoryQueryTest\r\n[INFO] Running com.campusconnect.academic.security.AdminDepartmentControllerSecurityTest\r\n23:11:10.458 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.campusconnect.CampusConnectApplication for test class com.campusconnect.academic.security.AdminDepartmentControllerSecurityTest\r\n23:11:10.490 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration com.campusconnect.CampusConnectApplication for test class com.campusconnect.academic.security.AdminDepartmentControllerSecurityTest\r\n\r\n  .   ____          _            __ _ _\r\n /\\\\ / ___\u0027_ __ _ _(_)_ __  __ _ \\ \\ \\ \\\r\n( ( )\\___ | \u0027_ | \u0027_| | \u0027_ \\/ _\u0060 | \\ \\ \\ \\\r\n \\\\/  ___)| |_)| | | | | || (_| |  ) ) ) )\r\n  \u0027  |____| .__|_| |_|_| |_\\__, | / / / /\r\n =========|_|==============|___/=/_/_/_/\r\n\r\n :: Spring Boot ::                (v4.1.1)\r\n\r\n2026-11-16T23:11:11.464\n\u2026[truncated]",
+        "durationMs": 68239
+      },
+      {
+        "name": "student-management-route-http-probe",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "",
+        "durationMs": 159
+      }
+    ],
+    "executions": [
+      {
+        "source": "frontend-lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "C:\\DevTools\\campusconnect_v2\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "frontend-build",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "C:\\DevTools\\campusconnect_v2\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\DevTools\\campusconnect_v2\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "backend-tests-pass",
+        "resolvedExecutable": "C:\\DevTools\\apache-maven-3.10.0\\bin\\mvn.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\DevTools\\campusconnect_v2\\backend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "student-management-route-http-probe",
+        "resolvedExecutable": "C:\\WINDOWS\\system32\\curl.exe",
+        "args": [
+          "--fail",
+          "--silent",
+          "--show-error",
+          "--output",
+          "NUL",
+          "http://127.0.0.1:5173/admin/students"
+        ],
+        "cwd": "C:\\DevTools\\campusconnect_v2\\frontend",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

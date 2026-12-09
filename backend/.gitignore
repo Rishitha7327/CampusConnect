@@ -1,0 +1,62 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.local
+*.secret
+*.secret.*
+*.credentials
+*.credentials.*
+credentials
+credentials.*
+secrets
+secrets.*
+credentials/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.token
+*.token.*
+*.secret.tmp
+*.credentials.tmp
+
+# Build output
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+
+# Logs
+logs/
+*.log
+*.tmp
+*.temp
+
+# IDEs
+.vscode/
+.idea/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+.springBeans
+.sts4-cache/
+bin/
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Maven wrapper download cache
+.mvn/wrapper/maven-wrapper.jar

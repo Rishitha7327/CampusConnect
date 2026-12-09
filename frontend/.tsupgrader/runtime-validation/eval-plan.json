@@ -1,0 +1,59 @@
+{
+  "projectType": "webapp",
+  "setup": [],
+  "assertions": [
+    {
+      "name": "frontend-lint",
+      "kind": "process",
+      "command": "npm",
+      "args": ["run", "lint"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 120
+    },
+    {
+      "name": "frontend-build",
+      "kind": "process",
+      "command": "npm",
+      "args": ["run", "build"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "npm",
+      "args": ["test"],
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 120
+    },
+    {
+      "name": "backend-tests-pass",
+      "kind": "process",
+      "command": "mvn",
+      "args": ["test"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "cwd": "C:\\DevTools\\campusconnect_v2\\backend",
+      "timeoutSeconds": 600
+    },
+    {
+      "name": "student-management-route-http-probe",
+      "kind": "process",
+      "command": "curl.exe",
+      "args": [
+        "--fail",
+        "--silent",
+        "--show-error",
+        "--output",
+        "NUL",
+        "http://127.0.0.1:5173/admin/students"
+      ],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 30
+    }
+  ]
+}

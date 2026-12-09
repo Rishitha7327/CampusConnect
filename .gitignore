@@ -1,0 +1,67 @@
+# Environment files and local credentials
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*.local
+*.secret
+*.secret.*
+*.credentials
+*.credentials.*
+credentials
+credentials.*
+**/credentials
+secrets
+secrets.*
+**/secrets
+credentials/
+**/credentials/
+secrets/
+**/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.token
+*.token.*
+*.secret.tmp
+*.credentials.tmp
+
+# Logs and temporary files
+logs/
+**/logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# Common build output
+target/
+build/
+out/
+dist/
+node_modules/
+coverage/
+.vite/
+.cache/
+*.class
+*.jar
+*.war
+
+# Local modernization-agent artifacts
+/.github/modernize/
+
+# IDE and OS files
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini

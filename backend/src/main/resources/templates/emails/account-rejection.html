@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/layout :: page(~{::content})}">
+<section th:fragment="content">
+  <p class="email-label" th:text="${templateLabel}">Account update</p>
+  <h1 th:text="${title}">Update on your account</h1>
+  <p>Hello <span th:text="${recipientName}">there</span>,</p>
+  <p th:text="${message}">Your account status has changed.</p>
+  <table class="email-details" role="presentation" th:if="${hasDetails}">
+    <tr th:each="detail : ${details}">
+      <td th:text="${detail.key}">Detail</td><td th:text="${detail.value}">Value</td>
+    </tr>
+  </table>
+  <a class="email-action" th:if="${!#strings.isEmpty(actionUrl)}" th:href="${actionUrl}" th:text="${actionLabel}">Continue</a>
+</section>
+</html>

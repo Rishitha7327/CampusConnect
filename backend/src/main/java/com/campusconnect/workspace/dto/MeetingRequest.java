@@ -1,0 +1,12 @@
+package com.campusconnect.workspace.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+public record MeetingRequest(
+        @NotNull @Positive Long slotId,
+        @NotBlank @Size(max = 255) String purpose,
+        @Size(max = 5000) String details) {
+}
