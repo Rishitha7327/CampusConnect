@@ -260,9 +260,8 @@ provider smoke test is separately gated; do not enable it unless you are using a
 control and have reviewed [`EMAIL_PROVIDER_SETUP.md`](EMAIL_PROVIDER_SETUP.md).
 
 ## Screenshots
+<img width="1900" height="985" alt="image" src="https://github.com/user-attachments/assets/3522d966-c3d7-476b-9c21-992e7da7d5cb" />
 
-Screenshots are not included yet. Add genuine, current application screenshots here when available;
-do not use mockups as evidence of implemented functionality.
 
 ## Future enhancements
 
