@@ -3,6 +3,8 @@ import {
   AlertCircle,
   ArrowRight,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
   LoaderCircle,
   MapPin,
@@ -253,6 +255,38 @@ export default function StudentFacultyAvailabilityPage() {
           />
         </label>
 
+        {(directory?.faculty ?? []).length > 0 && (
+          <div style={{ gridColumn: '1 / -1', display: 'grid', gap: '0.45rem', paddingTop: '0.25rem' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#475569' }}>
+              Quick picks
+            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+              {(directory?.faculty ?? []).slice(0, 6).map((faculty) => {
+                const active = String(faculty.facultyId) === facultyId
+                return (
+                  <button
+                    key={faculty.facultyId}
+                    type="button"
+                    onClick={() => selectFaculty(String(faculty.facultyId))}
+                    style={{
+                      padding: '0.35rem 0.85rem',
+                      borderRadius: '999px',
+                      border: active ? '1px solid #6d28d9' : '1px solid #ddd6fe',
+                      background: active ? '#6d28d9' : '#f5f3ff',
+                      color: active ? '#ffffff' : '#5b21b6',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {faculty.name}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         {directory?.totalPages > 1 && (
           <div className="availability-directory-pagination">
             <button
@@ -274,6 +308,93 @@ export default function StudentFacultyAvailabilityPage() {
             </button>
           </div>
         )}
+      </section>
+
+      {/* Horizontal 7-day week strip */}
+      <section
+        aria-label="Week calendar strip"
+        style={{
+          background: '#ffffff',
+          border: '1px solid #e9e5ff',
+          borderRadius: '1rem',
+          padding: '1rem 1.25rem',
+          marginBottom: '1rem',
+          boxShadow: '0 6px 20px rgba(91, 33, 182, 0.06)',
+        }}
+      >
+        {(() => {
+          const anchor = date ? new Date(`${date}T00:00:00`) : new Date()
+          const dayOfWeek = (anchor.getDay() + 6) % 7
+          const monday = new Date(anchor)
+          monday.setDate(anchor.getDate() - dayOfWeek)
+          const monthTitle = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(anchor)
+          const days = Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(monday)
+            d.setDate(monday.getDate() + i)
+            return d
+          })
+          const shiftWeek = (offsetDays) => {
+            const next = new Date(anchor)
+            next.setDate(anchor.getDate() + offsetDays)
+            const nextKey = localDateString(next)
+            setDate(nextKey < today ? today : nextKey)
+          }
+          return (
+            <>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>{monthTitle}</strong>
+                <div style={{ display: 'flex', gap: '0.35rem' }}>
+                  <button
+                    type="button"
+                    aria-label="Previous week"
+                    onClick={() => shiftWeek(-7)}
+                    style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '0.5rem', padding: '0.3rem 0.45rem', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+                  >
+                    <ChevronLeft size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next week"
+                    onClick={() => shiftWeek(7)}
+                    style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '0.5rem', padding: '0.3rem 0.45rem', cursor: 'pointer', display: 'grid', placeItems: 'center' }}
+                  >
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.45rem' }}>
+                {days.map((d) => {
+                  const key = localDateString(d)
+                  const active = key === date
+                  const disabled = key < today
+                  const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(d)
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => setDate(key)}
+                      style={{
+                        padding: '0.6rem 0.35rem',
+                        borderRadius: '0.75rem',
+                        border: active ? '1px solid #6d28d9' : '1px solid transparent',
+                        background: active ? '#6d28d9' : disabled ? '#f8fafc' : '#f5f3ff',
+                        color: active ? '#ffffff' : disabled ? '#94a3b8' : '#1e293b',
+                        cursor: disabled ? 'not-allowed' : 'pointer',
+                        display: 'grid',
+                        justifyItems: 'center',
+                        gap: '0.15rem',
+                      }}
+                    >
+                      <span style={{ fontSize: '0.74rem', fontWeight: 500, opacity: active ? 0.9 : 0.75 }}>{weekday}</span>
+                      <span style={{ fontSize: '1rem', fontWeight: 700 }}>{d.getDate()}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )
+        })()}
       </section>
 
       {directoryError && (

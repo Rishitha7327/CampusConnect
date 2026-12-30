@@ -13,7 +13,7 @@ test('each role has a canonical dashboard home matching its dashboard route', ()
 test('faculty sidebar links to supported profile, availability, meetings, and announcements pages', () => {
   assert.deepEqual(
     DASHBOARD_CONFIG.FACULTY.sections.map(({ key }) => key),
-    ['profile', 'availability', 'meetings', 'opportunities', 'announcements'],
+    ['profile', 'availability', 'meetings', 'opportunities', 'announcements', 'assistant', 'messages', 'classroom'],
   )
   assert.equal(getDashboardPath('FACULTY', 'profile'), '/faculty/profile')
   assert.equal(getDashboardPath('FACULTY', 'availability'), '/faculty/availability')

@@ -1,0 +1,619 @@
+/* CampusConnect visual polish layer */
+
+:root {
+  --cc-radius-lg: 1rem;
+  --cc-radius-md: 0.75rem;
+  --cc-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --cc-shadow-md: 0 10px 28px rgba(15, 23, 42, 0.08);
+  --cc-border: #e2e8f0;
+  --cc-accent: #2563eb;
+  --cc-accent-soft: #eff6ff;
+}
+
+/* Smooth page entrance */
+.dashboard-page {
+  animation: cc-fade-up 240ms ease-out;
+}
+
+@keyframes cc-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Refined headings */
+.dashboard-page-heading {
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  align-items: flex-end;
+}
+
+.dashboard-page-heading h1 {
+  letter-spacing: -0.02em;
+}
+
+/* Elevated cards with gentle hover */
+.workspace-card {
+  border-radius: var(--cc-radius-lg);
+  border: 1px solid var(--cc-border);
+  box-shadow: var(--cc-shadow-sm);
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.workspace-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--cc-shadow-md);
+  border-color: #cbd5e1;
+}
+
+/* Crisp buttons */
+.faculty-button {
+  transition: transform 120ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.faculty-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.faculty-button--primary:hover:not(:disabled) {
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+}
+
+/* Accessible focus rings */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--cc-accent);
+  outline-offset: 2px;
+}
+
+/* Subtle custom scrollbars */
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Responsive polish for tablets & phones */
+@media (max-width: 900px) {
+  .dashboard-page-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Student Profile - modern blue-header card design */
+.student-profile-layout {
+  gap: 1.25rem;
+}
+
+.student-profile-card,
+.student-profile-section,
+.student-profile-hero {
+  border-radius: 1rem !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.student-profile-hero {
+  background: linear-gradient(135deg, #0d6efd 0%, #1d4ed8 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  padding: 1.4rem 1.5rem !important;
+}
+
+.student-profile-hero h2,
+.student-profile-hero p,
+.student-profile-hero span {
+  color: #ffffff !important;
+}
+
+.student-profile-avatar {
+  border: 3px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+}
+
+.student-profile-avatar--fallback {
+  background: rgba(255, 255, 255, 0.2) !important;
+  color: #ffffff !important;
+}
+
+.student-profile-section > h2,
+.student-profile-section > header {
+  background: linear-gradient(135deg, #0d6efd 0%, #2563eb 100%);
+  color: #ffffff;
+  margin: 0 !important;
+  padding: 0.85rem 1.25rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.student-profile-field {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.student-profile-field:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.student-profile-field dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.student-profile-field dd {
+  font-weight: 600;
+  color: #0f172a;
+}
+
+/* Lively Student Profile animations & pop-up hover effects */
+@keyframes cc-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes cc-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Pop-in toast/alert banner */
+.dashboard-page [role="status"],
+.dashboard-page .form-alert {
+  animation: cc-pop-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.14);
+}
+
+/* Staggered pop-in for every card/section on the profile page */
+.dashboard-page > section,
+.dashboard-page > article,
+.student-profile-summary,
+.student-profile-grid > * {
+  animation: cc-pop-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Interactive avatar pop-up */
+.student-profile-avatar {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+}
+
+.student-profile-avatar:hover {
+  transform: scale(1.08) rotate(-1.5deg);
+  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.28);
+}
+
+/* Info tile pop-up on hover */
+.student-profile-field {
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.student-profile-field:hover {
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.14);
+  border-color: #60a5fa;
+  background: #eff6ff;
+}
+
+/* Animated shimmer on progress bars */
+.student-profile-progress__fill,
+.profile-completion-bar__fill {
+  background: linear-gradient(90deg, #2563eb 0%, #38bdf8 50%, #2563eb 100%) !important;
+  background-size: 200% 100% !important;
+  animation: cc-shimmer 2.8s linear infinite;
+}
+
+/* Faculty Directory - plain neutral layout matching reference */
+.faculty-directory-header,
+.faculty-detail-header {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 1rem !important;
+  padding: 1.5rem 1.75rem !important;
+  box-shadow: none !important;
+}
+
+.faculty-directory-header h1,
+.faculty-directory-header p,
+.faculty-detail-header h2,
+.faculty-detail-header p {
+  color: #0f172a !important;
+}
+
+.faculty-directory-kicker {
+  color: #64748b !important;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.faculty-directory-toolbar,
+.faculty-detail-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0.85rem !important;
+  box-shadow: none !important;
+}
+
+.faculty-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1rem;
+}
+
+.faculty-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0.9rem !important;
+  padding: 1.1rem !important;
+  box-shadow: none !important;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.faculty-card:hover {
+  transform: translateY(-3px);
+  border-color: #94a3b8 !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06) !important;
+}
+
+.faculty-contact-button {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.6rem !important;
+  font-weight: 600;
+}
+
+.faculty-contact-button:hover {
+  background: #f1f5f9 !important;
+  border-color: #94a3b8 !important;
+}
+
+.faculty-detail-facts > div {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.65rem;
+  padding: 0.7rem 0.9rem;
+}
+
+/* Faculty Cabin Locations - Campus Navigation reference design */
+.cabin-locations-page .faculty-directory-header,
+.faculty-cabin-hero {
+  background: linear-gradient(120deg, #eff6ff 0%, #e0ecff 65%, #f8fafc 100%) !important;
+  border: 1px solid #dbeafe !important;
+  border-radius: 1.1rem !important;
+  padding: 1.75rem 2rem !important;
+}
+
+.cabin-grid,
+.faculty-cabin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.cabin-card,
+.faculty-cabin-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0.95rem !important;
+  padding: 1rem 1.15rem !important;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.cabin-card:hover,
+.faculty-cabin-card:hover {
+  transform: translateY(-2px);
+  border-color: #60a5fa !important;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.1) !important;
+}
+
+.cabin-card__location,
+.faculty-cabin-card__location {
+  background: #f1f5ff !important;
+  border: 1px solid #e0e7ff !important;
+  border-radius: 0.75rem !important;
+  padding: 0.65rem 0.85rem !important;
+  margin-top: 0.75rem;
+}
+
+@media (max-width: 820px) {
+  .cabin-grid,
+  .faculty-cabin-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Faculty Availability - matching Internships & Opportunities lavender theme */
+.student-availability-page .availability-hero,
+.student-availability-page .dashboard-page-heading {
+  background: linear-gradient(125deg, #f5f3ff 0%, #ede9fe 65%, #e9d5ff 100%) !important;
+  color: #0f172a !important;
+  border: 1px solid #ddd6fe !important;
+  border-radius: 1.25rem !important;
+  padding: 2rem 2.25rem !important;
+  box-shadow: 0 8px 24px rgba(91, 33, 182, 0.08) !important;
+}
+
+.student-availability-page .dashboard-page-heading h1 {
+  color: #0f172a !important;
+}
+
+.student-availability-page .dashboard-page-heading p {
+  color: #475569 !important;
+}
+
+.student-availability-page .dashboard-overline {
+  background: #ffffff;
+  color: #5b21b6 !important;
+  border: 1px solid #ddd6fe;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  display: inline-block;
+  margin-bottom: 0.65rem;
+}
+
+.student-availability-page .availability-card,
+.student-availability-page .availability-controls,
+.student-availability-page .availability-results {
+  background: #ffffff !important;
+  border: 1px solid #e9e5ff !important;
+  border-radius: 1.1rem !important;
+  box-shadow: 0 6px 20px rgba(91, 33, 182, 0.06) !important;
+}
+
+.student-availability-page .availability-slot-card,
+.student-availability-page .workspace-card {
+  border-color: #e9e5ff !important;
+  border-radius: 0.9rem !important;
+}
+
+.student-availability-page .availability-slot-card:hover {
+  border-color: #7c3aed !important;
+  background: #f5f3ff !important;
+}
+
+/* Opportunities Page - crisp 2-column comparison grid */
+.opportunities-grid,
+.opportunity-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.opportunity-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  padding: 1.15rem 1.25rem;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.opportunity-card:hover {
+  transform: translateY(-2px);
+  border-color: #93c5fd;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+}
+
+.opportunity-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.opportunity-deadline--urgent {
+  background: #fffbeb !important;
+  color: #b45309 !important;
+  border-color: #fde68a !important;
+}
+
+@media (max-width: 900px) {
+  .opportunities-grid,
+  .opportunity-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Announcements - matching lavender theme */
+.announcement-feed-page .dashboard-page-heading {
+  background: linear-gradient(125deg, #f5f3ff 0%, #ede9fe 65%, #e9d5ff 100%) !important;
+  border: 1px solid #ddd6fe !important;
+  border-radius: 1.25rem !important;
+  padding: 2rem 2.25rem !important;
+  color: #0f172a !important;
+}
+
+.announcement-feed-page .dashboard-overline {
+  background: #ffffff;
+  color: #5b21b6 !important;
+  border: 1px solid #ddd6fe;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  display: inline-block;
+  margin-bottom: 0.6rem;
+}
+
+.announcement-feed-page .dashboard-page-heading h1 {
+  color: #0f172a !important;
+}
+
+.announcement-feed-page .dashboard-page-heading p {
+  color: #475569 !important;
+}
+
+.announcement-feed-page article {
+  border-radius: 1rem !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.announcement-feed-page article:hover {
+  transform: translateY(-2px);
+  border-color: #c4b5fd !important;
+  box-shadow: 0 10px 24px rgba(91, 33, 182, 0.08) !important;
+}
+
+/* Topbar - unified purple / lavender / lime theme */
+.dashboard-topbar {
+  background: linear-gradient(90deg, #faf8ff 0%, #f3efff 100%) !important;
+  border-bottom: 1px solid #e9ddff !important;
+  box-shadow: 0 4px 16px rgba(59, 36, 120, 0.06) !important;
+}
+
+.dashboard-topbar .brand-mark__icon,
+.dashboard-topbar .brand-mark__badge {
+  background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 100%) !important;
+  box-shadow: 0 6px 14px rgba(109, 40, 217, 0.28) !important;
+}
+
+.dashboard-role-badge {
+  background: #d9f99d !important;
+  color: #1a2e05 !important;
+  border: 1px solid #bef264 !important;
+  font-weight: 800 !important;
+}
+
+.dashboard-user__avatar {
+  background: #3b2478 !important;
+  color: #d9f99d !important;
+  font-weight: 800 !important;
+}
+
+.dashboard-user:hover {
+  background: #ede9fe !important;
+}
+
+/* Full-width balanced dashboard canvas after removing sidebar */
+.dashboard-content {
+  width: 100% !important;
+  max-width: 1440px !important;
+  margin: 0 auto !important;
+  padding: 1.5rem 2rem 3rem !important;
+  box-sizing: border-box !important;
+}
+
+.dashboard-page {
+  max-width: 100% !important;
+}
+
+@media (max-width: 768px) {
+  .dashboard-content {
+    padding: 1rem 1rem 2.5rem !important;
+  }
+}
+
+/* Notifications & Notification Preferences - unified lavender/purple theme */
+.notification-page .dashboard-page-heading,
+.notifications-page .dashboard-page-heading,
+.notification-preferences-page .dashboard-page-heading {
+  background: linear-gradient(125deg, #f5f3ff 0%, #ede9fe 65%, #e9d5ff 100%) !important;
+  border: 1px solid #ddd6fe !important;
+  border-radius: 1.25rem !important;
+  padding: 2rem 2.25rem !important;
+  color: #0f172a !important;
+}
+
+.notification-page .dashboard-overline,
+.notifications-page .dashboard-overline,
+.notification-preferences-page .dashboard-overline {
+  background: #ffffff;
+  color: #5b21b6 !important;
+  border: 1px solid #ddd6fe;
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  display: inline-block;
+  margin-bottom: 0.6rem;
+}
+
+.notification-preferences-page section,
+.notifications-page section,
+.notification-page section {
+  border-radius: 1rem !important;
+  border: 1px solid #e9e5ff !important;
+  box-shadow: 0 6px 20px rgba(91, 33, 182, 0.05) !important;
+}
+
+/* Universal purple accent for checkboxes & primary Save buttons */
+.dashboard-page input[type="checkbox"] {
+  accent-color: #6d28d9 !important;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.dashboard-page fieldset {
+  border-radius: 1rem !important;
+  border: 1px solid #ddd6fe !important;
+  background: #ffffff !important;
+  padding: 1.25rem 1.4rem !important;
+  box-shadow: 0 6px 20px rgba(91, 33, 182, 0.05) !important;
+}
+
+.dashboard-page fieldset legend {
+  background: #ede9fe;
+  color: #4c1d95 !important;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.dashboard-page .notification-preferences__submit,
+.dashboard-page .auth-submit,
+.dashboard-page button[type="submit"].faculty-button--primary {
+  background: #6d28d9 !important;
+  border-color: #6d28d9 !important;
+  color: #ffffff !important;
+  border-radius: 0.65rem !important;
+  font-weight: 700 !important;
+}

@@ -207,12 +207,60 @@ export default function FacultyCabinLocationsPage() {
 
   return (
     <div className="dashboard-page faculty-directory-page cabin-location-page">
-      <header className="dashboard-page-heading">
-        <div>
-          <span className="dashboard-overline">STUDENT WORKSPACE</span>
-          <h1>Faculty Cabin Locations</h1>
-          <p>Find faculty cabins by name or department and view available location details.</p>
+      <header
+        style={{
+          background: 'linear-gradient(120deg, #eff6ff 0%, #e0ecff 65%, #f8fafc 100%)',
+          border: '1px solid #dbeafe',
+          borderRadius: '1.15rem',
+          padding: '1.85rem 2.1rem',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '1.5rem',
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        <div style={{ display: 'grid', gap: '0.45rem', position: 'relative', zIndex: 1 }}>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              letterSpacing: '0.07em',
+              textTransform: 'uppercase',
+              color: '#1d4ed8',
+            }}
+          >
+            <MapPin aria-hidden="true" size={14} />
+            Campus Navigation
+          </span>
+          <h1 style={{ margin: 0, fontSize: 'clamp(1.7rem, 3vw, 2.25rem)', color: '#0f172a', letterSpacing: '-0.02em' }}>
+            Faculty Cabin Locations
+          </h1>
+          <p style={{ margin: 0, color: '#475569', maxWidth: '460px', fontSize: '0.94rem' }}>
+            Find faculty offices, check room numbers, and get directions across campus.
+          </p>
         </div>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 260 120"
+          style={{ width: '240px', maxWidth: '100%', height: 'auto', opacity: 0.9, flexShrink: 0 }}
+        >
+          <rect x="10" y="18" width="54" height="36" rx="8" fill="#dbeafe" stroke="#bfdbfe" />
+          <rect x="86" y="10" width="44" height="46" rx="8" fill="#dbeafe" stroke="#bfdbfe" />
+          <rect x="166" y="14" width="68" height="42" rx="8" fill="#dbeafe" stroke="#bfdbfe" />
+          <rect x="26" y="72" width="48" height="32" rx="8" fill="#dbeafe" stroke="#bfdbfe" />
+          <rect x="98" y="68" width="58" height="36" rx="8" fill="#dbeafe" stroke="#bfdbfe" />
+          <rect x="186" y="70" width="54" height="34" rx="8" fill="#dbeafe" stroke="#bfdbfe" />
+          <path d="M50 88 H94 V50 H176 V34 H206" fill="none" stroke="#60a5fa" strokeWidth="2.5" strokeDasharray="5 5" />
+          <circle cx="50" cy="88" r="5" fill="#ffffff" stroke="#1d4ed8" strokeWidth="2.5" />
+          <circle cx="206" cy="34" r="10" fill="#2563eb" />
+          <circle cx="206" cy="34" r="4" fill="#ffffff" />
+        </svg>
       </header>
 
       {selectedFacultyId !== null ? (
@@ -260,7 +308,7 @@ export default function FacultyCabinLocationsPage() {
                   setSearch(event.target.value)
                   setPage(0)
                 }}
-                placeholder="Search faculty by name..."
+                placeholder="Search by name, department, or room..."
                 type="search"
                 value={search}
               />
@@ -351,56 +399,79 @@ export default function FacultyCabinLocationsPage() {
             </section>
           ) : !loadError && directory && (
             <>
-              <div className="faculty-directory-results">
-                <span>
-                  {directory.totalElements} {directory.totalElements === 1 ? 'faculty member' : 'faculty members'}
+              <div className="faculty-directory-results" style={{ alignItems: 'center', marginTop: '0.35rem' }}>
+                <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>
+                  Explore cabin locations
+                </strong>
+                <span style={{ fontSize: '0.84rem', color: '#64748b' }}>
+                  Showing {directory.faculty.length === 0 ? 0 : directory.page * PAGE_SIZE + 1}–{directory.page * PAGE_SIZE + directory.faculty.length} of {directory.totalElements} faculty
                 </span>
-                {directory.totalPages > 0 && (
-                  <span>Page {directory.page + 1} of {directory.totalPages}</span>
-                )}
               </div>
 
-              <section aria-label="Faculty cabin locations" className="cabin-directory-grid">
+              <section aria-label="Faculty cabin locations" className="cabin-grid">
                 {directory.faculty.map((faculty) => (
-                  <article className="cabin-directory-card" key={faculty.facultyId}>
-                    <div className="faculty-card__top">
-                      <FacultyAvatar faculty={faculty} key={faculty.facultyId} />
-                      <div className="faculty-card__identity">
-                        <h2>{faculty.name}</h2>
-                        <p>{faculty.designation}</p>
+                  <button
+                    key={faculty.facultyId}
+                    type="button"
+                    onClick={() => openFacultyLocation(faculty.facultyId)}
+                    className="cabin-card"
+                    style={{
+                      textAlign: 'left',
+                      width: '100%',
+                      cursor: 'pointer',
+                      display: 'grid',
+                      gap: '0.7rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                        <FacultyAvatar faculty={faculty} key={faculty.facultyId} />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.98rem', color: '#1e3a8a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {faculty.name}
+                          </div>
+                          <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                            {faculty.designation}
+                          </div>
+                        </div>
                       </div>
+                      <ChevronRight aria-hidden="true" size={18} color="#2563eb" style={{ flexShrink: 0 }} />
                     </div>
-                    <div className="cabin-directory-card__details">
-                      <span>
-                        <Building2 aria-hidden="true" size={15} />
-                        {faculty.departmentName}
-                      </span>
+
+                    <div
+                      className="cabin-card__location"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.65rem',
+                        marginTop: 0,
+                      }}
+                    >
+                      <MapPin aria-hidden="true" size={17} color="#1d4ed8" style={{ flexShrink: 0 }} />
                       {hasAssignedCabin(faculty) ? (
-                        <>
-                          <span>
-                            <DoorOpen aria-hidden="true" size={15} />
-                            Cabin {faculty.cabinRoom || 'Not listed'}
-                          </span>
-                          <span>
-                            <MapPin aria-hidden="true" size={15} />
-                            {[faculty.cabinBuilding, faculty.cabinFloor
-                              ? `Floor ${faculty.cabinFloor}`
-                              : null].filter(Boolean).join(', ')}
-                          </span>
-                        </>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#1e40af' }}>
+                            {faculty.cabinBuilding || 'Campus Block'}
+                          </div>
+                          <div style={{ fontSize: '0.78rem', color: '#475569' }}>
+                            {[
+                              faculty.cabinFloor ? `Floor ${faculty.cabinFloor}` : null,
+                              faculty.cabinRoom ? `Room ${faculty.cabinRoom}` : null,
+                            ].filter(Boolean).join(' · ') || 'Room details pending'}
+                          </div>
+                        </div>
                       ) : (
-                        <span className="cabin-unassigned-badge">No cabin assigned</span>
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: '0.84rem', color: '#475569' }}>
+                            No cabin assigned
+                          </div>
+                          <div style={{ fontSize: '0.76rem', color: '#64748b' }}>
+                            {faculty.departmentName}
+                          </div>
+                        </div>
                       )}
                     </div>
-                    <button
-                      className="faculty-card__action"
-                      onClick={() => openFacultyLocation(faculty.facultyId)}
-                      type="button"
-                    >
-                      View Location
-                      <ArrowRight aria-hidden="true" size={16} />
-                    </button>
-                  </article>
+                  </button>
                 ))}
               </section>
 

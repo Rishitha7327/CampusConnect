@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   AlertCircle,
+  ArrowRight,
+  Bookmark,
   BriefcaseBusiness,
-  CheckCircle2,
+  CalendarDays,
+  Check,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   LoaderCircle,
+  MapPin,
   Search,
-  ShieldCheck,
+  SlidersHorizontal,
+  X,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { getApiErrorMessage } from '../services/authErrors.js'
-import { getStudentProfile } from '../services/studentProfile.js'
 import {
   applyToOpportunity,
   listApplications,
@@ -20,31 +25,36 @@ import {
 
 const PAGE_SIZE = 12
 
-function formatDateTime(value, fallback = 'Not specified') {
-  if (!value) return fallback
+const INITIAL_BG = ['#dcfce7', '#ede9fe', '#fef3c7', '#e0f2fe', '#fce7f3', '#f1f5f9']
+
+function initialsFor(name = '') {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return 'CC'
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase()
+  return (words[0][0] + words[1][0]).toUpperCase()
+}
+
+function formatDate(value) {
+  if (!value) return 'Rolling'
   const date = new Date(value.endsWith('Z') ? value : `${value}Z`)
-  return Number.isNaN(date.getTime())
-    ? fallback
-    : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+  if (Number.isNaN(date.getTime())) return 'Rolling'
+  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
 }
 
-function safeLogoUrl(value) {
-  if (typeof value !== 'string' || !value.trim()) return null
-  try {
-    const url = new URL(value.trim())
-    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null
-  } catch {
-    return null
-  }
+function daysUntil(value) {
+  if (!value) return null
+  const date = new Date(value.endsWith('Z') ? value : `${value}Z`)
+  if (Number.isNaN(date.getTime())) return null
+  return Math.ceil((date.getTime() - Date.now()) / (1000 * 60 * 60 * 24))
 }
 
-function formatStipend(opportunity) {
+function formatPay(opportunity) {
   if (opportunity.stipendText) return opportunity.stipendText
-  if (opportunity.stipendAmount != null) {
-    return `${opportunity.currency || ''} ${opportunity.stipendAmount}`.trim()
+  if (opportunity.stipendAmount != null && Number(opportunity.stipendAmount) > 0) {
+    return `${opportunity.currency || '₹'} ${Number(opportunity.stipendAmount).toLocaleString()}`.trim()
   }
   if (opportunity.paid === false) return 'Unpaid'
-  return 'Not specified'
+  return 'Pay not listed'
 }
 
 function formatWorkMode(opportunity) {
@@ -53,24 +63,16 @@ function formatWorkMode(opportunity) {
   return 'Onsite'
 }
 
-function CompanyLogo({ name, logoUrl }) {
-  const [failed, setFailed] = useState(false)
-  const safeUrl = safeLogoUrl(logoUrl)
-  if (!safeUrl || failed) return null
-  return (
-    <img
-      alt={`${name} logo`}
-      className="opportunity-company-logo"
-      onError={() => setFailed(true)}
-      src={safeUrl}
-      style={{ width: 36, height: 36, objectFit: 'contain', borderRadius: 6 }}
-    />
-  )
-}
-
 export default function OpportunitiesPage() {
   const [refresh, setRefresh] = useState(0)
   const [page, setPage] = useState(0)
+  const [showMoreFilters, setShowMoreFilters] = useState(false)
+  const [savedIds, setSavedIds] = useState(() => new Set())
+  const [tab, setTab] = useState('explore')
+  const [applyTarget, setApplyTarget] = useState(null)
+  const [coverLetter, setCoverLetter] = useState('')
+  const [busyApply, setBusyApply] = useState(false)
+  const [actionError, setActionError] = useState('')
   const [filters, setFilters] = useState({
     search: '',
     category: '',
@@ -86,420 +88,527 @@ export default function OpportunitiesPage() {
     pageData: { opportunities: [], page: 0, size: PAGE_SIZE, totalElements: 0, totalPages: 0 },
     appliedIds: new Set(),
     error: '',
-    applicationsError: '',
-    academicProfileProvisioned: null,
-    profileError: '',
   })
-  const [selectedId, setSelectedId] = useState(null)
-  const [externalConfirmId, setExternalConfirmId] = useState(null)
-  const [detailsId, setDetailsId] = useState(null)
-  const [coverLetter, setCoverLetter] = useState('')
-  const [action, setAction] = useState({ loading: false, error: '', success: '' })
-  const requestKey = `${refresh}:${page}:${JSON.stringify(filters)}`
-  const isLoading = state.key !== requestKey
 
-  const opportunities = state.pageData.opportunities
-  const departments = useMemo(() => {
-    const map = new Map()
-    for (const item of opportunities) {
-      if (item.departmentId && item.departmentName) {
-        map.set(String(item.departmentId), item.departmentName)
-      }
-    }
-    return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]))
-  }, [opportunities])
-
-  const categories = useMemo(
-    () => [...new Set(opportunities.map((item) => item.category).filter(Boolean))].sort(),
-    [opportunities],
-  )
+  const queryKey = JSON.stringify([filters, page, refresh])
+  const isLoading = state.key !== queryKey
 
   useEffect(() => {
     const controller = new AbortController()
-    Promise.allSettled([
+    Promise.all([
       searchOpportunities({ ...filters, page, size: PAGE_SIZE }, controller.signal),
-      listApplications(controller.signal),
-      getStudentProfile(controller.signal),
+      listApplications(controller.signal).catch(() => []),
     ])
-      .then(([opportunityResult, applicationsResult, profileResult]) => {
-        if (controller.signal.aborted) return
-        setState({
-          key: requestKey,
-          pageData: opportunityResult.status === 'fulfilled'
-            ? opportunityResult.value
-            : { opportunities: [], page: 0, size: PAGE_SIZE, totalElements: 0, totalPages: 0 },
-          appliedIds: applicationsResult.status === 'fulfilled'
-            ? new Set(applicationsResult.value.map((application) => application.opportunityId))
-            : new Set(),
-          error: opportunityResult.status === 'rejected'
-            ? getApiErrorMessage(opportunityResult.reason, 'Opportunities could not be loaded.')
-            : '',
-          applicationsError: applicationsResult.status === 'rejected'
-            ? getApiErrorMessage(applicationsResult.reason, 'Application status could not be loaded.')
-            : '',
-          academicProfileProvisioned: profileResult.status === 'fulfilled'
-            ? Boolean(profileResult.value.studentNumber)
-            : null,
-          profileError: profileResult.status === 'rejected'
-            ? getApiErrorMessage(profileResult.reason, 'Academic profile status could not be checked.')
-            : '',
-        })
+      .then(([pageData, apps]) => {
+        const appliedIds = new Set(apps.map((a) => String(a.opportunityId)))
+        setState({ key: queryKey, pageData, appliedIds, error: '' })
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setState({
+            key: queryKey,
+            pageData: { opportunities: [], page: 0, size: PAGE_SIZE, totalElements: 0, totalPages: 0 },
+            appliedIds: new Set(),
+            error: getApiErrorMessage(error, 'Opportunities could not be loaded.'),
+          })
+        }
       })
     return () => controller.abort()
-  }, [filters, page, refresh, requestKey])
+  }, [filters, page, queryKey])
 
-  function updateFilter(field, value) {
+  function updateFilter(key, value) {
+    setFilters((prev) => ({ ...prev, [key]: value }))
     setPage(0)
-    setFilters((current) => ({ ...current, [field]: value }))
   }
 
-  async function submitApplication(opportunityId, externalConfirmed = false) {
-    setAction({ loading: true, error: '', success: '' })
+  function toggleSaved(id) {
+    setSavedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  async function submitApplication(opportunity) {
+    setActionError('')
+    setBusyApply(true)
     try {
-      await applyToOpportunity(opportunityId, coverLetter, externalConfirmed)
-      setSelectedId(null)
-      setExternalConfirmId(null)
+      await applyToOpportunity(opportunity.opportunityId, coverLetter, Boolean(opportunity.applyUrl))
+      setApplyTarget(null)
       setCoverLetter('')
-      setAction({
-        loading: false,
-        error: '',
-        success: externalConfirmed
-          ? 'External application recorded under My Applications.'
-          : 'Your application was submitted.',
-      })
-      setRefresh((value) => value + 1)
-    } catch (error) {
-      setAction({
-        loading: false,
-        error: getApiErrorMessage(error, 'Your application could not be submitted.'),
-        success: '',
-      })
+      setRefresh((v) => v + 1)
+    } catch (err) {
+      setActionError(getApiErrorMessage(err, 'Could not submit application.'))
+    } finally {
+      setBusyApply(false)
     }
   }
 
+  const activeFilterChips = useMemo(() => {
+    const chips = []
+    if (filters.category) chips.push({ key: 'category', label: `Category: ${filters.category}` })
+    if (filters.workMode) chips.push({ key: 'workMode', label: `Mode: ${filters.workMode}` })
+    if (filters.paid) chips.push({ key: 'paid', label: filters.paid === 'true' ? 'Paid' : 'Unpaid' })
+    if (filters.departmentId) chips.push({ key: 'departmentId', label: `Dept #${filters.departmentId}` })
+    if (filters.location) chips.push({ key: 'location', label: `Location: ${filters.location}` })
+    if (filters.skill) chips.push({ key: 'skill', label: `Skill: ${filters.skill}` })
+    return chips
+  }, [filters])
+
+  const displayedOpportunities = useMemo(() => {
+    const all = state.pageData.opportunities ?? []
+    if (tab === 'saved') return all.filter((o) => savedIds.has(String(o.opportunityId)))
+    return all
+  }, [state.pageData.opportunities, tab, savedIds])
+
   return (
-    <div className="dashboard-page">
-      <header className="dashboard-page-heading">
-        <div>
-          <span className="dashboard-overline">STUDENT WORKSPACE</span>
-          <h1>Internships &amp; Opportunities</h1>
-          <p>Explore verified internships and campus opportunities available to your department.</p>
-        </div>
+    <div className="dashboard-page" style={{ display: 'grid', gap: '1.15rem' }}>
+      {/* Lavender Hero Banner */}
+      <header
+        style={{
+          background: 'linear-gradient(125deg, #f5f3ff 0%, #ede9fe 65%, #e9d5ff 100%)',
+          border: '1px solid #ddd6fe',
+          borderRadius: '1.25rem',
+          padding: '2rem 2.25rem',
+          display: 'grid',
+          gap: '0.6rem',
+        }}
+      >
+        <span
+          style={{
+            justifySelf: 'start',
+            background: '#ffffff',
+            color: '#5b21b6',
+            border: '1px solid #ddd6fe',
+            borderRadius: '999px',
+            padding: '0.25rem 0.8rem',
+            fontSize: '0.78rem',
+            fontWeight: 600,
+          }}
+        >
+          ✦ Campus career hub
+        </span>
+        <h1 style={{ margin: 0, fontSize: 'clamp(1.8rem, 3.2vw, 2.5rem)', lineHeight: 1.08, color: '#0f172a' }}>
+          Internships &amp;
+          <br />
+          <span style={{ color: '#6d28d9' }}>Opportunities</span>
+        </h1>
+        <p style={{ margin: 0, color: '#475569', maxWidth: '460px', fontSize: '0.94rem' }}>
+          Find internships, workshops, and projects to put your skills into practice.
+        </p>
       </header>
 
-      {action.success && <p role="status" className="workspace-success"><CheckCircle2 size={17} />{action.success}</p>}
-      {action.error && <p role="alert" className="faculty-directory-error"><AlertCircle size={17} />{action.error}</p>}
-      {state.error && (
-        <p role="alert" className="faculty-directory-error">
-          <AlertCircle size={17} />{state.error}
-          <button className="faculty-directory-retry" onClick={() => setRefresh((value) => value + 1)} type="button">Retry</button>
-        </p>
-      )}
-      {!isLoading && !state.error && !state.academicProfileProvisioned && (
-        <p className="workspace-muted" role="status">
-          {state.academicProfileProvisioned === false
-            ? 'Only opportunities open to all departments are shown until an administrator provisions your official academic profile.'
-            : `Academic profile status could not be checked: ${state.profileError}`}
-        </p>
-      )}
+      {/* Tabs */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={() => setTab('explore')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.5rem 1rem',
+            borderRadius: '0.65rem',
+            border: 'none',
+            background: tab === 'explore' ? '#6d28d9' : '#f1f5f9',
+            color: tab === 'explore' ? '#ffffff' : '#334155',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          <BriefcaseBusiness size={15} /> Explore
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('saved')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.5rem 1rem',
+            borderRadius: '0.65rem',
+            border: '1px solid #e2e8f0',
+            background: tab === 'saved' ? '#ede9fe' : '#ffffff',
+            color: '#334155',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          <Bookmark size={15} /> Saved ({savedIds.size})
+        </button>
+        <Link
+          to="/student/applications"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.5rem 1rem',
+            borderRadius: '0.65rem',
+            border: '1px solid #e2e8f0',
+            background: '#ffffff',
+            color: '#334155',
+            fontWeight: 600,
+            textDecoration: 'none',
+          }}
+        >
+          <Check size={15} /> My applications ({state.appliedIds.size})
+        </Link>
+        <Link
+          to="/student/placement"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.5rem 1rem',
+            borderRadius: '0.65rem',
+            border: '1px solid #ddd6fe',
+            background: '#f5f3ff',
+            color: '#5b21b6',
+            fontWeight: 600,
+            textDecoration: 'none',
+          }}
+        >
+          ✦ Smart Placement
+        </Link>
+      </div>
 
-      <div className="opportunity-filters" aria-label="Filter opportunities">
-        <label className="opportunity-filters__search">
-          <Search size={16} aria-hidden="true" />
+      {/* Filters Card */}
+      <section
+        style={{
+          background: '#ffffff',
+          border: '1px solid #e2e8f0',
+          borderRadius: '1rem',
+          padding: '1.15rem 1.25rem',
+          display: 'grid',
+          gap: '0.85rem',
+        }}
+      >
+        <div style={{ position: 'relative' }}>
+          <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
           <input
-            aria-label="Search opportunities"
-            onChange={(event) => updateFilter('search', event.target.value)}
-            placeholder="Search title, company, skills..."
+            type="search"
+            placeholder="Search title, company, or skill..."
             value={filters.search}
+            onChange={(e) => updateFilter('search', e.target.value)}
+            style={{ width: '100%', padding: '0.65rem 0.9rem 0.65rem 2.4rem', borderRadius: '0.65rem', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
           />
-        </label>
-        <label>
-          Category
-          <select onChange={(event) => updateFilter('category', event.target.value)} value={filters.category}>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+          <select value={filters.category} onChange={(e) => updateFilter('category', e.target.value)} style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', border: '1px solid #cbd5e1', background: '#fff' }}>
             <option value="">All categories</option>
-            {categories.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}
+            <option value="INTERNSHIP">Internship</option>
+            <option value="FELLOWSHIP">Fellowship</option>
+            <option value="WORKSHOP">Workshop</option>
+            <option value="RESEARCH">Research</option>
+            <option value="HACKATHON">Hackathon</option>
           </select>
-        </label>
-        <label>
-          Department
-          <select onChange={(event) => updateFilter('departmentId', event.target.value)} value={filters.departmentId}>
-            <option value="">All departments</option>
-            {departments.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>
-        <label>
-          Location
-          <input
-            aria-label="Filter by location"
-            onChange={(event) => updateFilter('location', event.target.value)}
-            placeholder="City or region"
-            value={filters.location}
-          />
-        </label>
-        <label>
-          Work mode
-          <select onChange={(event) => updateFilter('workMode', event.target.value)} value={filters.workMode}>
+
+          <select value={filters.workMode} onChange={(e) => updateFilter('workMode', e.target.value)} style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', border: '1px solid #cbd5e1', background: '#fff' }}>
             <option value="">All modes</option>
             <option value="REMOTE">Remote</option>
             <option value="HYBRID">Hybrid</option>
             <option value="ONSITE">Onsite</option>
           </select>
-        </label>
-        <label>
-          Skill
-          <input
-            aria-label="Filter by skill"
-            onChange={(event) => updateFilter('skill', event.target.value)}
-            placeholder="e.g. Java, Python"
-            value={filters.skill}
-          />
-        </label>
-        <label>
-          Compensation
-          <select onChange={(event) => updateFilter('paid', event.target.value)} value={filters.paid}>
-            <option value="">Any</option>
-            <option value="PAID">Paid</option>
-            <option value="UNPAID">Unpaid</option>
+
+          <select value={filters.paid} onChange={(e) => updateFilter('paid', e.target.value)} style={{ padding: '0.6rem 0.75rem', borderRadius: '0.65rem', border: '1px solid #cbd5e1', background: '#fff' }}>
+            <option value="">Any pay</option>
+            <option value="true">Paid</option>
+            <option value="false">Unpaid</option>
           </select>
-        </label>
-        <label>
-          Deadline status
-          <select onChange={(event) => updateFilter('deadlineStatus', event.target.value)} value={filters.deadlineStatus}>
-            <option value="OPEN">Open</option>
-            <option value="EXPIRING_SOON">Expiring within 7 days</option>
-            <option value="EXPIRED">Expired / Closed</option>
-          </select>
-        </label>
+
+          <button
+            type="button"
+            onClick={() => setShowMoreFilters((v) => !v)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.4rem',
+              padding: '0.6rem 0.85rem',
+              borderRadius: '0.65rem',
+              border: '1px solid #ddd6fe',
+              background: showMoreFilters ? '#f5f3ff' : '#ffffff',
+              color: '#5b21b6',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <SlidersHorizontal size={15} /> More filters
+          </button>
+        </div>
+
+        {showMoreFilters && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', paddingTop: '0.35rem', borderTop: '1px solid #f1f5f9' }}>
+            <input placeholder="Department ID" value={filters.departmentId} onChange={(e) => updateFilter('departmentId', e.target.value)} style={{ padding: '0.55rem 0.75rem', borderRadius: '0.6rem', border: '1px solid #cbd5e1' }} />
+            <input placeholder="Location (e.g. Hyderabad)" value={filters.location} onChange={(e) => updateFilter('location', e.target.value)} style={{ padding: '0.55rem 0.75rem', borderRadius: '0.6rem', border: '1px solid #cbd5e1' }} />
+            <input placeholder="Skill (e.g. Java, Python)" value={filters.skill} onChange={(e) => updateFilter('skill', e.target.value)} style={{ padding: '0.55rem 0.75rem', borderRadius: '0.6rem', border: '1px solid #cbd5e1' }} />
+          </div>
+        )}
+
+        {activeFilterChips.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+            {activeFilterChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => updateFilter(chip.key, '')}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  fontSize: '0.76rem',
+                  fontWeight: 600,
+                  padding: '0.2rem 0.6rem',
+                  borderRadius: '999px',
+                  background: '#ede9fe',
+                  color: '#5b21b6',
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+              >
+                {chip.label} <X size={12} />
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <strong style={{ fontSize: '0.96rem', color: '#0f172a' }}>
+          Open opportunities ({displayedOpportunities.length})
+        </strong>
       </div>
 
+      {state.error && (
+        <p className="faculty-directory-error" role="alert"><AlertCircle size={17} />{state.error}</p>
+      )}
+      {actionError && (
+        <p className="faculty-directory-error" role="alert"><AlertCircle size={17} />{actionError}</p>
+      )}
+
       {isLoading ? (
-        <div className="faculty-directory-state" aria-live="polite"><LoaderCircle className="spinner" size={22} />Loading opportunities...</div>
-      ) : !state.error && opportunities.length === 0 ? (
+        <div className="faculty-directory-state"><LoaderCircle className="spinner" size={22} /> Loading opportunities...</div>
+      ) : displayedOpportunities.length === 0 ? (
         <div className="faculty-directory-state faculty-directory-empty">
-          <BriefcaseBusiness size={26} /><h2>No matching opportunities</h2>
-          <p>Try adjusting your search terms or filters.</p>
+          <BriefcaseBusiness size={26} />
+          <h2>No opportunities found</h2>
+          <p>Try clearing a filter or switching back to Explore.</p>
         </div>
       ) : (
-        <>
-          <section className="workspace-list" aria-label="Published opportunities">
-            {opportunities.map((opportunity) => {
-              const applied = state.appliedIds.has(opportunity.opportunityId)
-              const selected = selectedId === opportunity.opportunityId
-              const confirmingExternal = externalConfirmId === opportunity.opportunityId
-              const showDetails = detailsId === opportunity.opportunityId
-              const canApply = state.academicProfileProvisioned === true && !state.applicationsError
-              const isExpired = Boolean(opportunity.expired)
-              const isExternal = Boolean(opportunity.externalApplication && opportunity.applyUrl)
+        <section className="opportunities-grid">
+          {displayedOpportunities.map((opp, idx) => {
+            const idStr = String(opp.opportunityId)
+            const isApplied = state.appliedIds.has(idStr)
+            const isSaved = savedIds.has(idStr)
+            const remaining = daysUntil(opp.applicationDeadline)
+            const isUrgent = remaining != null && remaining >= 0 && remaining <= 3
+            const payLabel = formatPay(opp)
+            const modeLabel = formatWorkMode(opp)
+            const skills = Array.isArray(opp.skills) ? opp.skills.slice(0, 3) : []
 
-              return (
-                <article className="workspace-card" key={opportunity.opportunityId}>
-                  <header>
-                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                      <CompanyLogo logoUrl={opportunity.companyLogoUrl} name={opportunity.companyName} />
-                      <div>
-                        <span className="dashboard-overline">
-                          {opportunity.type} · {opportunity.category?.replaceAll('_', ' ') || 'GENERAL'}
-                        </span>
-                        <h2>{opportunity.title}</h2>
+            return (
+              <article className="opportunity-card" key={opp.opportunityId}>
+                <div style={{ display: 'grid', gap: '0.7rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', minWidth: 0 }}>
+                      <div
+                        style={{
+                          width: '2.65rem',
+                          height: '2.65rem',
+                          borderRadius: '0.7rem',
+                          flexShrink: 0,
+                          display: 'grid',
+                          placeItems: 'center',
+                          fontWeight: 700,
+                          fontSize: '0.9rem',
+                          color: '#1e293b',
+                          background: INITIAL_BG[idx % INITIAL_BG.length],
+                        }}
+                      >
+                        {initialsFor(opp.companyName)}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#6d28d9' }}>
+                          {opp.category || 'Opportunity'}
+                        </div>
+                        <h3 style={{ margin: '0.1rem 0 0', fontSize: '1.05rem', color: '#0f172a' }}>
+                          {opp.title}
+                        </h3>
+                        <div style={{ fontSize: '0.84rem', color: '#64748b' }}>
+                          {opp.companyName}
+                        </div>
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                      {opportunity.verified && (
-                        <span
-                          className="workspace-card__status"
-                          title={isExternal
-                            ? `Fetched from ${opportunity.sourceName} and checked for India internship eligibility`
-                            : 'Published and reviewed by CampusConnect administration'}
-                        >
-                          <ShieldCheck size={13} aria-hidden="true" />{' '}
-                          {isExternal
-                            ? `External · ${opportunity.sourceName}`
-                            : 'Campus Posting · Admin Reviewed'}
-                        </span>
-                      )}
-                      {isExternal && (
-                        <span className="workspace-card__status">Applies externally</span>
-                      )}
-                      {isExpired && (
-                        <span className="workspace-card__status">Expired</span>
-                      )}
-                      {applied && (
-                        <span className="workspace-card__status">Application submitted</span>
-                      )}
-                    </div>
-                  </header>
 
-                  <p className="workspace-card__subheading">
-                    {opportunity.companyName}
-                    {opportunity.departmentName ? ` · ${opportunity.departmentName}` : ' · All departments'}
-                  </p>
-
-                  {showDetails && opportunity.description && <p>{opportunity.description}</p>}
-
-                  <dl className="workspace-facts">
-                    <div><dt>Location</dt><dd>{opportunity.location || 'Not specified'}</dd></div>
-                    <div><dt>Work mode</dt><dd>{formatWorkMode(opportunity)}</dd></div>
-                    <div><dt>Stipend</dt><dd>{formatStipend(opportunity)}</dd></div>
-                    <div><dt>Deadline</dt><dd>{formatDateTime(opportunity.applicationDeadline, 'No deadline listed')}</dd></div>
-                    <div><dt>Source</dt><dd>{opportunity.sourceName || 'Campus'}</dd></div>
-                    <div><dt>Last verified</dt><dd>{formatDateTime(opportunity.lastVerifiedAt, 'Pending')}</dd></div>
-                    {showDetails && (
-                      <>
-                        <div><dt>Eligibility</dt><dd>{opportunity.eligibilityCriteria || 'Open to eligible students'}</dd></div>
-                        <div><dt>Duration</dt><dd>{opportunity.durationMonths ? `${opportunity.durationMonths} months` : 'Not specified'}</dd></div>
-                      </>
-                    )}
-                  </dl>
-
-                  {opportunity.skills?.length > 0 && (
-                    <p><strong>Skills:</strong> {opportunity.skills.join(', ')}</p>
-                  )}
-
-                  {showDetails && opportunity.sourceUrl && (
-                    <p>
-                      <a href={opportunity.sourceUrl} rel="noreferrer" target="_blank">
-                        Original source listing <ExternalLink size={13} aria-hidden="true" />
-                      </a>
-                    </p>
-                  )}
-
-                  <div className="workspace-form__actions">
                     <button
-                      className="faculty-button faculty-button--secondary"
-                      onClick={() => setDetailsId((current) => current === opportunity.opportunityId ? null : opportunity.opportunityId)}
                       type="button"
+                      aria-label={isSaved ? 'Remove bookmark' : 'Save opportunity'}
+                      onClick={() => toggleSaved(idStr)}
+                      style={{ background: 'transparent', border: 'none', color: isSaved ? '#6d28d9' : '#94a3b8', cursor: 'pointer', padding: '0.2rem' }}
                     >
-                      {showDetails ? 'Hide details' : 'View details'}
+                      <Bookmark size={18} fill={isSaved ? '#6d28d9' : 'none'} />
                     </button>
+                  </div>
 
-                    {!isExpired && !applied && isExternal && (
-                      <>
-                        <a
-                          className="faculty-button faculty-button--primary"
-                          href={opportunity.applyUrl}
-                          rel="noreferrer"
-                          target="_blank"
-                        >
-                          Apply on Company Website <ExternalLink size={14} aria-hidden="true" />
-                        </a>
-                        {canApply && !confirmingExternal && (
-                          <button
-                            className="faculty-button faculty-button--secondary"
-                            onClick={() => {
-                              setExternalConfirmId(opportunity.opportunityId)
-                              setAction({ loading: false, error: '', success: '' })
-                            }}
-                            type="button"
-                          >
-                            I have applied externally
-                          </button>
-                        )}
-                      </>
-                    )}
-
-                    {!isExpired && !applied && !isExternal && canApply && !selected && (
-                      <button
-                        className="faculty-button faculty-button--primary"
-                        onClick={() => {
-                          setSelectedId(opportunity.opportunityId)
-                          setAction({ loading: false, error: '', success: '' })
-                        }}
-                        type="button"
-                      >
-                        Apply
-                      </button>
+                  {/* Badges */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.18rem 0.6rem', borderRadius: '999px', background: '#ede9fe', color: '#5b21b6' }}>
+                      {modeLabel}
+                    </span>
+                    <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.18rem 0.6rem', borderRadius: '999px', background: payLabel === 'Pay not listed' ? '#f1f5f9' : '#ecfdf5', color: payLabel === 'Pay not listed' ? '#475569' : '#15803d' }}>
+                      {payLabel}
+                    </span>
+                    {isApplied && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.75rem', fontWeight: 700, padding: '0.18rem 0.6rem', borderRadius: '999px', background: '#dcfce7', color: '#15803d' }}>
+                        <Check size={12} /> Applied
+                      </span>
                     )}
                   </div>
 
-                  {isExpired && (
-                    <p className="workspace-muted">This opportunity has expired and is no longer accepting applications.</p>
-                  )}
-                  {applied && (
-                    <p className="workspace-muted">Application submitted. View status under My Applications.</p>
-                  )}
-                  {!isExpired && !applied && !canApply && (
-                    <p className="workspace-muted">
-                      {state.applicationsError
-                        ? 'Application status must be available before recording an application.'
-                        : 'An administrator must provision your academic profile before recording an application.'}
-                    </p>
-                  )}
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.82rem', color: '#64748b' }}>
+                    <MapPin size={14} /> {opp.location || modeLabel}
+                  </div>
 
-                  {confirmingExternal && !isExpired && !applied && (
-                    <div className="workspace-form">
-                      <p className="workspace-muted">
-                        Only confirm after you have completed your application on {opportunity.companyName}’s website.
-                      </p>
-                      <div className="workspace-form__actions">
-                        <button
-                          className="faculty-button faculty-button--primary"
-                          disabled={action.loading}
-                          onClick={() => submitApplication(opportunity.opportunityId, true)}
-                          type="button"
-                        >
-                          {action.loading ? 'Recording…' : 'Confirm external application'}
-                        </button>
-                        <button
-                          className="faculty-button faculty-button--secondary"
-                          onClick={() => setExternalConfirmId(null)}
-                          type="button"
-                        >
-                          Cancel
-                        </button>
-                      </div>
+                  {skills.length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      {skills.map((skill) => (
+                        <span key={skill} style={{ fontSize: '0.72rem', padding: '0.15rem 0.5rem', borderRadius: '0.4rem', border: '1px solid #e2e8f0', color: '#475569', background: '#f8fafc' }}>
+                          {skill}
+                        </span>
+                      ))}
                     </div>
                   )}
+                </div>
 
-                  {selected && !isExpired && !applied && !isExternal && (
-                    <form className="workspace-form" onSubmit={(event) => {
-                      event.preventDefault()
-                      submitApplication(opportunity.opportunityId, false)
-                    }}>
-                      <label>
-                        Optional cover letter
-                        <textarea maxLength={10000} onChange={(event) => setCoverLetter(event.target.value)} value={coverLetter} />
-                      </label>
-                      <div className="workspace-form__actions">
-                        <button className="faculty-button faculty-button--primary" disabled={action.loading} type="submit">
-                          {action.loading ? 'Submitting…' : 'Submit application'}
-                        </button>
-                        <button className="faculty-button faculty-button--secondary" onClick={() => setSelectedId(null)} type="button">
-                          Cancel
-                        </button>
-                      </div>
-                    </form>
+                {/* Footer */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', marginTop: '0.9rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', color: '#475569' }}>
+                    <CalendarDays size={14} />
+                    <span>{formatDate(opp.applicationDeadline)}</span>
+                    {isUrgent && (
+                      <span className="opportunity-meta-chip opportunity-deadline--urgent">
+                        Closes in {remaining} {remaining === 1 ? 'day' : 'days'}
+                      </span>
+                    )}
+                  </div>
+
+                  {isApplied ? (
+                    <Link
+                      to="/student/applications"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                        padding: '0.42rem 0.85rem',
+                        borderRadius: '0.6rem',
+                        border: '1px solid #ddd6fe',
+                        color: '#5b21b6',
+                        fontWeight: 600,
+                        fontSize: '0.84rem',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      View application <ArrowRight size={14} />
+                    </Link>
+                  ) : opp.applyUrl ? (
+                    <a
+                      href={opp.applyUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                        padding: '0.42rem 0.85rem',
+                        borderRadius: '0.6rem',
+                        border: '1px solid #6d28d9',
+                        background: '#6d28d9',
+                        color: '#ffffff',
+                        fontWeight: 600,
+                        fontSize: '0.84rem',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      Apply <ExternalLink size={13} />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setApplyTarget(opp); setCoverLetter('') }}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.3rem',
+                        padding: '0.42rem 0.85rem',
+                        borderRadius: '0.6rem',
+                        border: '1px solid #ddd6fe',
+                        background: '#ffffff',
+                        color: '#5b21b6',
+                        fontWeight: 600,
+                        fontSize: '0.84rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Apply <ArrowRight size={14} />
+                    </button>
                   )}
-                </article>
-              )
-            })}
-          </section>
+                </div>
+              </article>
+            )
+          })}
+        </section>
+      )}
 
-          {state.pageData.totalPages > 1 && (
-            <footer className="faculty-directory-pagination">
-              <button
-                aria-label="Previous page"
-                className="faculty-page-button"
-                disabled={page <= 0}
-                onClick={() => setPage((current) => Math.max(0, current - 1))}
-                type="button"
-              >
-                <ChevronLeft aria-hidden="true" size={17} />
-                Previous
-              </button>
-              <span>Page {page + 1} of {state.pageData.totalPages}</span>
-              <button
-                aria-label="Next page"
-                className="faculty-page-button"
-                disabled={page + 1 >= state.pageData.totalPages}
-                onClick={() => setPage((current) => current + 1)}
-                type="button"
-              >
-                Next
-                <ChevronRight aria-hidden="true" size={17} />
-              </button>
-            </footer>
-          )}
-        </>
+      {applyTarget && (
+        <section style={{ background: '#f8fafc', border: '1px solid #c4b5fd', borderRadius: '1rem', padding: '1.15rem', display: 'grid', gap: '0.7rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <strong>Apply for: {applyTarget.title}</strong>
+            <button type="button" className="faculty-directory-retry" onClick={() => setApplyTarget(null)}>Close</button>
+          </div>
+          <textarea
+            rows={3}
+            placeholder="Optional cover letter..."
+            value={coverLetter}
+            onChange={(e) => setCoverLetter(e.target.value)}
+            style={{ border: '1px solid #cbd5e1', borderRadius: '0.6rem', padding: '0.6rem' }}
+          />
+          <div>
+            <button
+              type="button"
+              disabled={busyApply}
+              onClick={() => submitApplication(applyTarget)}
+              style={{ padding: '0.55rem 1.1rem', borderRadius: '0.6rem', border: 'none', background: '#6d28d9', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+            >
+              {busyApply ? 'Submitting...' : 'Submit application'}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {state.pageData.totalPages > 1 && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '0.4rem' }}>
+          <button
+            type="button"
+            disabled={page <= 0}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            className="faculty-button faculty-button--secondary"
+          >
+            <ChevronLeft size={15} /> Previous
+          </button>
+          <span style={{ padding: '0.45rem 0.85rem', borderRadius: '0.55rem', background: '#6d28d9', color: '#fff', fontWeight: 700, fontSize: '0.86rem' }}>
+            {page + 1}
+          </span>
+          <button
+            type="button"
+            disabled={page + 1 >= state.pageData.totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="faculty-button faculty-button--secondary"
+          >
+            Next <ChevronRight size={15} />
+          </button>
+        </div>
       )}
     </div>
   )

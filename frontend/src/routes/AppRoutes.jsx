@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import AppLayout from '../layouts/AppLayout.jsx'
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
@@ -35,7 +36,20 @@ import MeetingsPage from '../pages/MeetingsPage.jsx'
 import { DASHBOARD_CONFIG } from './dashboardConfig.js'
 import { GuestOnly, RequireRole } from './RouteGuards.jsx'
 
+const CampusAssistantPage = lazy(() => import('../pages/CampusAssistantPage.jsx'))
+const PlacementPortalPage = lazy(() => import('../pages/PlacementPortalPage.jsx'))
+const MessagingPage = lazy(() => import('../pages/MessagingPage.jsx'))
+const ClassroomPage = lazy(() => import('../pages/ClassroomPage.jsx'))
+
+function withSuspense(element) {
+  return <Suspense fallback={<div className="dashboard-page">Loading...</div>}>{element}</Suspense>
+}
+
 function dashboardSectionElement(role, key) {
+  if (key === 'assistant') return withSuspense(<CampusAssistantPage />)
+  if (key === 'messages') return withSuspense(<MessagingPage />)
+  if (key === 'classroom') return withSuspense(<ClassroomPage />)
+  if (role === 'STUDENT' && key === 'placement') return withSuspense(<PlacementPortalPage />)
   if (role === 'ADMIN' && key === 'users') return <AdminUserManagementPage />
   if (role === 'ADMIN' && key === 'students') return <AdminStudentManagementPage />
   if (role === 'ADMIN' && key === 'announcements') return <AdminAnnouncementsPage />
@@ -52,6 +66,7 @@ function dashboardSectionElement(role, key) {
   if (role === 'STUDENT' && key === 'cabins') return <FacultyCabinLocationsPage />
   if (role === 'STUDENT' && key === 'availability') return <StudentFacultyAvailabilityPage />
   if (role === 'STUDENT' && key === 'opportunities') return <OpportunitiesPage />
+  if (role === 'STUDENT' && key === 'placement') return <PlacementPortalPage />
   if (role === 'STUDENT' && key === 'applications') return <ApplicationsPage />
   if ((role === 'STUDENT' && key === 'communication') || (role === 'FACULTY' && key === 'meetings')) {
     return <MeetingsPage />
@@ -84,6 +99,14 @@ function dashboardRoute(role) {
       },
       { path: 'notifications', element: <NotificationsPage /> },
       { path: 'notification-preferences', element: <NotificationPreferencesPage /> },
+      { path: 'assistant', element: withSuspense(<CampusAssistantPage />) },
+      ...(role === 'STUDENT'
+        ? [
+            { path: 'profile', element: <StudentProfilePage /> },
+            { path: 'applications', element: <ApplicationsPage /> },
+            { path: 'placement', element: withSuspense(<PlacementPortalPage />) },
+          ]
+        : []),
       ...DASHBOARD_CONFIG[role].sections.map(({ key }) => ({
         path: key,
         element: dashboardSectionElement(role, key),
