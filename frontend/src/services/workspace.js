@@ -105,9 +105,18 @@ export async function rejectMeeting(meetingId, responseNote = '') {
   return response.data?.data
 }
 
-export async function cancelMeeting(meetingId) {
-  const response = await apiClient.post(
-    `/student/meetings/${encodeURIComponent(meetingId)}/cancel`,
-  )
+export async function cancelMeeting(meetingId, role = 'STUDENT', responseNote = '') {
+  const path = role === 'FACULTY'
+    ? `/faculty/meetings/${encodeURIComponent(meetingId)}/cancel`
+    : `/student/meetings/${encodeURIComponent(meetingId)}/cancel`
+  const response = await apiClient.post(path, { responseNote })
+  return response.data?.data
+}
+
+export async function rescheduleMeeting(meetingId, role, { newSlotId, reason = '' }) {
+  const path = role === 'FACULTY'
+    ? `/faculty/meetings/${encodeURIComponent(meetingId)}/reschedule`
+    : `/student/meetings/${encodeURIComponent(meetingId)}/reschedule`
+  const response = await apiClient.post(path, { newSlotId, reason })
   return response.data?.data
 }

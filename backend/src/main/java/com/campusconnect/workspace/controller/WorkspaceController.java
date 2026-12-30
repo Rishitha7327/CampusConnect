@@ -10,6 +10,7 @@ import com.campusconnect.workspace.dto.ApplyOpportunityRequest;
 import com.campusconnect.workspace.dto.ApplicationResponse;
 import com.campusconnect.workspace.dto.MeetingDecisionRequest;
 import com.campusconnect.workspace.dto.MeetingRequest;
+import com.campusconnect.workspace.dto.MeetingRescheduleRequest;
 import com.campusconnect.workspace.dto.MeetingResponse;
 import com.campusconnect.workspace.dto.OpportunityPageResponse;
 import com.campusconnect.workspace.dto.OpportunityResponse;
@@ -119,10 +120,26 @@ public class WorkspaceController {
     @PreAuthorize("hasRole('STUDENT')")
     public ApiResponse<MeetingResponse> cancelStudentMeeting(
             @PathVariable @Positive Long meetingId,
+            @Valid @RequestBody(required = false) MeetingDecisionRequest request,
             @AuthenticationPrincipal Jwt jwt,
             @RequestAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE) String requestId) {
         return ApiResponse.of(
-                service.cancelStudentMeeting(authenticatedUserId(jwt), meetingId),
+                service.cancelStudentMeeting(
+                        authenticatedUserId(jwt),
+                        meetingId,
+                        request == null ? null : request.responseNote()),
+                requestId);
+    }
+
+    @PostMapping("/api/v1/student/meetings/{meetingId}/reschedule")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ApiResponse<MeetingResponse> rescheduleStudentMeeting(
+            @PathVariable @Positive Long meetingId,
+            @Valid @RequestBody MeetingRescheduleRequest request,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE) String requestId) {
+        return ApiResponse.of(
+                service.rescheduleStudentMeeting(authenticatedUserId(jwt), meetingId, request),
                 requestId);
     }
 
@@ -162,6 +179,30 @@ public class WorkspaceController {
         return ApiResponse.of(service.rejectMeeting(
                 authenticatedUserId(jwt), meetingId,
                 request == null ? null : request.responseNote()), requestId);
+    }
+
+    @PostMapping("/api/v1/faculty/meetings/{meetingId}/cancel")
+    @PreAuthorize("hasRole('FACULTY')")
+    public ApiResponse<MeetingResponse> cancelFacultyMeeting(
+            @PathVariable @Positive Long meetingId,
+            @Valid @RequestBody(required = false) MeetingDecisionRequest request,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE) String requestId) {
+        return ApiResponse.of(service.cancelFacultyMeeting(
+                authenticatedUserId(jwt), meetingId,
+                request == null ? null : request.responseNote()), requestId);
+    }
+
+    @PostMapping("/api/v1/faculty/meetings/{meetingId}/reschedule")
+    @PreAuthorize("hasRole('FACULTY')")
+    public ApiResponse<MeetingResponse> rescheduleFacultyMeeting(
+            @PathVariable @Positive Long meetingId,
+            @Valid @RequestBody MeetingRescheduleRequest request,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE) String requestId) {
+        return ApiResponse.of(
+                service.rescheduleFacultyMeeting(authenticatedUserId(jwt), meetingId, request),
+                requestId);
     }
 
     private Long authenticatedUserId(Jwt jwt) {

@@ -18,6 +18,7 @@ import com.campusconnect.workspace.port.meeting.MeetingReminderSchedulingPort;
 import com.campusconnect.workspace.dto.AdminDashboardResponse;
 import com.campusconnect.workspace.dto.ApplicationResponse;
 import com.campusconnect.workspace.dto.MeetingRequest;
+import com.campusconnect.workspace.dto.MeetingRescheduleRequest;
 import com.campusconnect.workspace.dto.MeetingResponse;
 import com.campusconnect.workspace.dto.OpportunityPageResponse;
 import com.campusconnect.workspace.dto.OpportunityResponse;
@@ -526,6 +527,11 @@ public class WorkspaceService {
 
     @Transactional
     public MeetingResponse cancelStudentMeeting(Long studentId, Long meetingId) {
+        return cancelStudentMeeting(studentId, meetingId, null);
+    }
+
+    @Transactional
+    public MeetingResponse cancelStudentMeeting(Long studentId, Long meetingId, String reason) {
         requireStudentProfile(studentId);
         List<MeetingResponse> meetings = jdbc.query(MEETING_SELECT + """
                 where mr.meeting_id = ? and mr.student_id = ?
@@ -535,26 +541,36 @@ public class WorkspaceService {
             throw new ResourceNotFoundException("MEETING_NOT_FOUND", "The meeting request was not found.");
         }
         MeetingResponse meeting = meetings.getFirst();
-        if (!"PENDING".equals(meeting.status())) {
+        boolean wasApproved = "APPROVED".equals(meeting.status());
+        if (!"PENDING".equals(meeting.status()) && !wasApproved) {
             throw conflict(
                     "MEETING_NOT_CANCELLABLE",
-                    "Only pending meeting requests can be cancelled.");
+                    "Only pending or accepted meetings can be cancelled.");
+        }
+        if (wasApproved) {
+            jdbc.update("delete from meeting_bookings where meeting_id = ?", meetingId);
         }
         jdbc.update("""
                 update meeting_requests
                 set meeting_status_id = (select meeting_status_id
                                          from meeting_statuses where code = 'CANCELLED'),
-                    cancelled_by_user_id = ?, responded_at = current_timestamp
+                    cancelled_by_user_id = ?, responded_at = current_timestamp,
+                    response_note = ?
                 where meeting_id = ? and student_id = ?
-                """, studentId, meetingId, studentId);
+                """, studentId, normalize(reason), meetingId, studentId);
         MeetingResponse updated = jdbc.queryForObject(
                 MEETING_SELECT + " where mr.meeting_id = ?", this::meetingResponse, meetingId);
+        if (wasApproved) {
+            meetingReminderSchedulingPort.schedule(meetingId);
+        }
         notificationEventPort.create(new NotificationEvent(
                 "meeting:" + meetingId + ":CANCELLED:faculty:" + updated.facultyId(),
                 updated.facultyId(),
                 NotificationKind.MEETING,
-                "Meeting request cancelled",
-                updated.studentName() + " cancelled a meeting request.",
+                wasApproved ? "Meeting cancelled" : "Meeting request cancelled",
+                updated.studentName() + (wasApproved
+                        ? " cancelled an accepted meeting."
+                        : " cancelled a meeting request."),
                 "MEETING",
                 meetingId,
                 "/faculty/meetings",
@@ -564,6 +580,159 @@ public class WorkspaceService {
                         "Date", updated.slotDate().toString(),
                         "Time", updated.startTime() + " - " + updated.endTime())));
         return updated;
+    }
+
+    @Transactional
+    public MeetingResponse cancelFacultyMeeting(Long facultyId, Long meetingId, String reason) {
+        List<MeetingResponse> meetings = jdbc.query(MEETING_SELECT + """
+                where mr.meeting_id = ? and mr.faculty_id = ?
+                for update
+                """, this::meetingResponse, meetingId, facultyId);
+        if (meetings.isEmpty()) {
+            throw new ResourceNotFoundException("MEETING_NOT_FOUND", "The meeting request was not found.");
+        }
+        MeetingResponse meeting = meetings.getFirst();
+        if (!"APPROVED".equals(meeting.status())) {
+            throw conflict(
+                    "MEETING_NOT_CANCELLABLE",
+                    "Only accepted meetings can be cancelled. Use reject for pending requests.");
+        }
+        jdbc.update("delete from meeting_bookings where meeting_id = ?", meetingId);
+        jdbc.update("""
+                update meeting_requests
+                set meeting_status_id = (select meeting_status_id
+                                         from meeting_statuses where code = 'CANCELLED'),
+                    cancelled_by_user_id = ?, responded_at = current_timestamp,
+                    response_note = ?
+                where meeting_id = ? and faculty_id = ?
+                """, facultyId, normalize(reason), meetingId, facultyId);
+        MeetingResponse updated = jdbc.queryForObject(
+                MEETING_SELECT + " where mr.meeting_id = ?", this::meetingResponse, meetingId);
+        meetingReminderSchedulingPort.schedule(meetingId);
+        notifyMeetingStudent(updated, "CANCELLED", "Meeting cancelled",
+                "Your accepted meeting has been cancelled by faculty.");
+        return updated;
+    }
+
+    @Transactional
+    public MeetingResponse rescheduleStudentMeeting(
+            Long studentId, Long meetingId, MeetingRescheduleRequest request) {
+        requireStudentProfile(studentId);
+        List<MeetingResponse> meetings = jdbc.query(MEETING_SELECT + """
+                where mr.meeting_id = ? and mr.student_id = ?
+                for update
+                """, this::meetingResponse, meetingId, studentId);
+        if (meetings.isEmpty()) {
+            throw new ResourceNotFoundException("MEETING_NOT_FOUND", "The meeting request was not found.");
+        }
+        MeetingResponse meeting = meetings.getFirst();
+        boolean wasApproved = "APPROVED".equals(meeting.status());
+        if (!"PENDING".equals(meeting.status()) && !wasApproved) {
+            throw conflict(
+                    "MEETING_NOT_RESCHEDULABLE",
+                    "Only pending or accepted meetings can be rescheduled.");
+        }
+        if (meeting.slotId().equals(request.newSlotId())) {
+            throw conflict("MEETING_SLOT_UNCHANGED", "Please choose a different availability slot.");
+        }
+        lockAndValidateTargetSlotForFaculty(request.newSlotId(), meeting.facultyId());
+        if (wasApproved) {
+            jdbc.update("delete from meeting_bookings where meeting_id = ?", meetingId);
+        }
+        jdbc.update("""
+                update meeting_requests
+                set slot_id = ?,
+                    meeting_status_id = (select meeting_status_id
+                                         from meeting_statuses where code = 'PENDING'),
+                    responded_at = null,
+                    response_note = ?
+                where meeting_id = ? and student_id = ?
+                """, request.newSlotId(), normalize(request.reason()), meetingId, studentId);
+        MeetingResponse updated = jdbc.queryForObject(
+                MEETING_SELECT + " where mr.meeting_id = ?", this::meetingResponse, meetingId);
+        if (wasApproved) {
+            meetingReminderSchedulingPort.schedule(meetingId);
+        }
+        notificationEventPort.create(new NotificationEvent(
+                "meeting:" + meetingId + ":RESCHEDULED:" + request.newSlotId() + ":faculty:" + updated.facultyId(),
+                updated.facultyId(),
+                NotificationKind.MEETING,
+                "Meeting reschedule requested",
+                updated.studentName() + " requested to reschedule a meeting.",
+                "MEETING",
+                meetingId,
+                "/faculty/meetings",
+                NotificationEmailTemplate.MEETING_REQUEST,
+                "Review request",
+                Map.of(
+                        "Student", updated.studentName(),
+                        "Date", updated.slotDate().toString(),
+                        "Time", updated.startTime() + " - " + updated.endTime())));
+        return updated;
+    }
+
+    @Transactional
+    public MeetingResponse rescheduleFacultyMeeting(
+            Long facultyId, Long meetingId, MeetingRescheduleRequest request) {
+        List<MeetingResponse> meetings = jdbc.query(MEETING_SELECT + """
+                where mr.meeting_id = ? and mr.faculty_id = ?
+                for update
+                """, this::meetingResponse, meetingId, facultyId);
+        if (meetings.isEmpty()) {
+            throw new ResourceNotFoundException("MEETING_NOT_FOUND", "The meeting request was not found.");
+        }
+        MeetingResponse meeting = meetings.getFirst();
+        if (!"APPROVED".equals(meeting.status())) {
+            throw conflict(
+                    "MEETING_NOT_RESCHEDULABLE",
+                    "Only accepted meetings can be rescheduled by faculty.");
+        }
+        if (meeting.slotId().equals(request.newSlotId())) {
+            throw conflict("MEETING_SLOT_UNCHANGED", "Please choose a different availability slot.");
+        }
+        lockAndValidateTargetSlotForFaculty(request.newSlotId(), facultyId);
+        jdbc.update("delete from meeting_bookings where meeting_id = ?", meetingId);
+        jdbc.update("""
+                update meeting_requests
+                set slot_id = ?, responded_at = current_timestamp, response_note = ?
+                where meeting_id = ? and faculty_id = ?
+                """, request.newSlotId(), normalize(request.reason()), meetingId, facultyId);
+        jdbc.update("insert into meeting_bookings (slot_id, meeting_id) values (?, ?)",
+                request.newSlotId(), meetingId);
+        MeetingResponse updated = jdbc.queryForObject(
+                MEETING_SELECT + " where mr.meeting_id = ?", this::meetingResponse, meetingId);
+        meetingReminderSchedulingPort.schedule(meetingId);
+        notifyMeetingStudent(updated, "RESCHEDULED:" + request.newSlotId(), "Meeting rescheduled",
+                "Your meeting has been rescheduled to a new time slot.");
+        return updated;
+    }
+
+    private void lockAndValidateTargetSlotForFaculty(Long slotId, Long expectedFacultyId) {
+        List<Long> slots = jdbc.query("""
+                select s.slot_id
+                from faculty_availability_slots s
+                join faculty_profiles fp on fp.user_id = s.faculty_id
+                join users u on u.user_id = fp.user_id
+                join account_statuses ast on ast.account_status_id = u.account_status_id
+                where s.slot_id = ? and s.faculty_id = ? and s.is_active = 1
+                  and (s.slot_date > current_date
+                       or (s.slot_date = current_date and s.start_time > current_time))
+                  and fp.is_active = 1 and fp.is_listed_in_directory = 1 and ast.code = 'ACTIVE'
+                for update
+                """, (rs, row) -> rs.getLong(1), slotId, expectedFacultyId);
+        if (slots.isEmpty()) {
+            throw new ResourceNotFoundException(
+                    "AVAILABILITY_SLOT_NOT_FOUND",
+                    "The selected availability slot is no longer available for this faculty member.");
+        }
+        if (count("select count(*) from meeting_bookings where slot_id = ?", slotId) > 0
+                || count("""
+                        select count(*) from meeting_requests mr
+                        join meeting_statuses ms on ms.meeting_status_id = mr.meeting_status_id
+                        where mr.slot_id = ? and ms.code = 'PENDING'
+                        """, slotId) > 0) {
+            throw conflict("MEETING_SLOT_UNAVAILABLE", "The selected availability slot has already been requested or booked.");
+        }
     }
 
     private MeetingResponse requireOwnedPendingMeeting(Long facultyId, Long meetingId) {
